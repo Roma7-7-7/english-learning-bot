@@ -135,7 +135,7 @@ See `.claude/commands/` and `.claude/skills/` for implementation details.
 ## Development Environment
 
 ### Go Configuration
-- Version: 1.26.10
+- Version: 1.26.11
 - Key dependencies:
   - `github.com/labstack/echo/v5` - Web framework
   - `gopkg.in/telebot.v3` - Telegram bot
