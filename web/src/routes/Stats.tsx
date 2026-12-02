@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Container, Card, Row, Col, Form } from 'react-bootstrap';
+import { Alert, Container, Card, Row, Col, Form } from 'react-bootstrap';
 import {
     Chart as ChartJS,
     CategoryScale,
@@ -32,6 +32,7 @@ export function Stats() {
     const { state: appState } = useAppState();
     const [stats, setStats] = useState<Stats | null>(null);
     const [rangeStats, setRangeStats] = useState<StatsRange | null>(null);
+    const [rangeError, setRangeError] = useState(false);
     const [dateRange, setDateRange] = useState(7); // days
 
     useEffect(() => {
@@ -42,12 +43,36 @@ export function Stats() {
             .catch(console.error);
 
         // Fetch range stats
+        let ignore = false;
         const to = new Date();
         const from = subDays(to, dateRange);
         client.getStatsRange(from, to)
-            .then(r => r.json())
-            .then(setRangeStats)
-            .catch(console.error);
+            .then(async response => {
+                if (!response.ok) {
+                    throw new Error(`Stats range request failed with status ${response.status}`);
+                }
+
+                const data: StatsRange = await response.json();
+                if (!Array.isArray(data?.items)) {
+                    throw new Error('Invalid stats range response');
+                }
+
+                if (!ignore) {
+                    setRangeStats(data);
+                    setRangeError(false);
+                }
+            })
+            .catch(error => {
+                if (!ignore) {
+                    console.error(error);
+                    setRangeStats(null);
+                    setRangeError(true);
+                }
+            });
+
+        return () => {
+            ignore = true;
+        };
     }, [dateRange]);
 
     const lineChartData = {
@@ -154,6 +179,7 @@ export function Stats() {
                 </Col>
             </Row>
 
+            {rangeError && <Alert variant="danger">Could not load chart data for this time range.</Alert>}
             <Row className="mb-4">
                 <Col md={6}>
                     <Card>
